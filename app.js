@@ -15,6 +15,7 @@ const selections = {};
 const REQUIRED_TEXT_FIELDS = ["first-name", "last-name", "preferred-address", "email", "phone", "birthdate"];
 const touched = new Set();
 let submitAttempted = false;
+let submitFailures = 0;
 
 const REQUIRED_FIELD_MESSAGES = {
   "first-name": "Podaj imię.",
@@ -717,7 +718,7 @@ function collect() {
   });
 
   return {
-    meta: { event: cfg.eventName || "", submittedAt: new Date().toISOString(), schemaVersion: 9 },
+    meta: { event: cfg.eventName || "", submittedAt: new Date().toISOString(), schemaVersion: 10 },
     identity: {
       firstName: $("#first-name").value.trim(),
       lastName: $("#last-name").value.trim(),
@@ -745,6 +746,10 @@ function collect() {
     preferences: ratings,
     triggers: myTriggers,
     choices,
+    // Czytelne nazwy slotów i biletów dla maila z potwierdzeniem — backend
+    // nie ma dostępu do larps.json, a tak nie trzyma drugiej kopii etykiet.
+    timeslotLabels: Object.fromEntries(data.timeslots.map((s) => [s.id, `${s.name} ${s.time}`])),
+    ticketTierLabels: Object.fromEntries((data.ticketTiers || []).map((t) => [t.id, t.label])),
   };
 }
 
@@ -848,13 +853,11 @@ async function onSubmit(e) {
       <a href="mailto:${esc((cfg.controller || {}).email || "")}">${esc((cfg.controller || {}).email || "")}</a>.</p></section>`;
   } catch (err) {
     btn.disabled = false;
-    const email = (cfg.controller || {}).email || "";
-    setStatus(
-      "Wysyłka nie powiodła się: " + err.message +
-        `. Kliknij „Pobierz moje odpowiedzi” i wyślij pobrany plik na ${email}` +
-        " — inaczej zgłoszenie się nie zapisze.",
-      "err"
-    );
+    submitFailures += 1;
+    // fetch() itself rejects with a TypeError (in English) when the request
+    // never reached the server — e.g. no internet connection.
+    const reason = err instanceof TypeError ? "brak połączenia z serwerem" : err.message;
+    setStatus(failureAdvice(submitFailures, reason, (cfg.controller || {}).email || ""), "err");
   }
 }
 

@@ -514,11 +514,11 @@ have changed since the draft was saved).
 
 ## 9. Submission payload shape
 
-**Submission payload** (`schemaVersion: 9`):
+**Submission payload** (`schemaVersion: 10`):
 
 ```jsonc
 {
-  "meta": { "event", "submittedAt" /* ISO */, "schemaVersion": 9 },
+  "meta": { "event", "submittedAt" /* ISO */, "schemaVersion": 10 },
   "identity": {
     "firstName", "lastName", "preferredAddress", "email", "phone",
     "birthdate" // "YYYY-MM-DD" from <input type=date>, no auto age-check
@@ -552,12 +552,25 @@ have changed since the draft was saved).
         "dislikes": ["<tag label>", ...]             // -2-rated tags on this larp
       }
     ]
-  }
+  },
+  // Readable names for every slot/tier in larps.json, for the confirmation
+  // email — the backend has no access to larps.json, so it reads them here.
+  "timeslotLabels": { "<slotId>": "<name> <time>", ... },
+  "ticketTierLabels": { "<tierId>": "<label>", ... }
 }
 ```
 
 ## 10. GDPR / consent
 
+- **Confirmation email is transactional, not marketing.** After a
+  submission is committed to GitHub, the backend emails the player a summary
+  of what was recorded (picks with timeslot and ticket names, NPC / Komandos
+  / afterparty choices, and the controller contact for corrections or
+  erasure). It's sent regardless of `consent.marketingEmail`, because it only
+  confirms the submission the player just made. Sent through a Brevo
+  transactional template — so Brevo processes players' email addresses; the
+  privacy notice must cover that. Data built by
+  `buildConfirmationEmailRequest()` in the backend's `Code.gs`.
 - **Lawful basis**: explicit opt-in consent, three checkboxes required,
   timestamped and stored with every submission — confirming the official
   RODO notice (`rodoNoticeRead`), the strefazajec.pl payment-processor
@@ -640,6 +653,12 @@ have changed since the draft was saved).
 These are absent by omission, not oversight — flagging them so a future
 session doesn't have to rediscover them by reading code:
 
+- **Confirmation email is best-effort.** It's sent only after the GitHub
+  commit succeeds, and a failed send never fails the submission — but there's
+  no retry, and the player isn't told it failed. Brevo's free plan quota
+  (300/day) could stop confirmations for the rest of a sign-up-rush day;
+  failures show in Apps Script's Executions log and Brevo's transactional
+  logs.
 - **No capacity enforcement.** `larps.json → larps[].players` (headcount) is
   parsed but never used. Nothing stops more players from prioritizing a larp
   than it has seats; that reconciliation is implicitly left to the organiser
@@ -755,9 +774,11 @@ session doesn't have to rediscover them by reading code:
 | Change max picks per slot | `MAX_PICKS` in `app.js` |
 | Change submission schema | `collect()` in `app.js` **and** update this doc's Submission payload shape section + bump `schemaVersion` |
 | Change storage backend or add validation | `Code.gs` in the `larpsign-backend` repo |
+| Change the confirmation email's wording or look | the transactional template in Brevo; the data it gets comes from `buildConfirmationEmailRequest()` in the backend's `Code.gs` (labels from `timeslotLabels`/`ticketTierLabels` in `collect()` here) |
 | Change the submit request/response contract | keep `submit-outcome.js` here and `buildSubmissionRequest()` in `larpsign-backend`'s `Code.gs` in sync — see the Request/response contract section, and update both repos |
 | Add a results-review/casting tool | a script reading the cloned private submissions repo locally — see the Known gaps section |
 | Visual restyle | `styles.css` (CSS custom properties in `:root` drive the palette) |
+| Deploy any change to `app.js`, `submit-outcome.js`, `config.js` or `styles.css` | bump the `?v=` value on their tags in `index.html`, so browsers don't mix cached old files with new ones |
 | Rebrand for a different event | replace `assets/krakon-logo.svg` and swap `.masthead`'s background/logo in `index.html`; `styles.css`'s `--accent`/`--navy` already happen to be Krak-ON's real brand colors (pink `#ec398b`, navy), not neutral defaults — pick your own if forking for another event |
 
 ## 13. Non-functional requirements

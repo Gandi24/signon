@@ -145,7 +145,7 @@ Larps in a slot are sorted by this, so the best matches float to the top.
 
 ```jsonc
 {
-  "meta": { "event", "submittedAt", "schemaVersion": 9 },
+  "meta": { "event", "submittedAt", "schemaVersion": 10 },
   "identity": { "firstName", "lastName", "preferredAddress", "email", "phone", "birthdate" },
   "characterPreferences": ["Kobiece", ...],
   "wantsNpc": false,
@@ -164,7 +164,9 @@ Larps in a slot are sorted by this, so the best matches float to the top.
     "nd_rano": [
       { "priority": 1, "name", "ticketTier": "wsparcia", "likeliness": 83, "triggerConflicts": [...] }
     ]
-  }
+  },
+  "timeslotLabels": { "nd_rano": "Niedziela rano 10:00–15:00 (5h)", ... },  // for the confirmation email
+  "ticketTierLabels": { "wsparcia": "Bilet Wsparcia", ... }
 }
 ```
 
